@@ -1,0 +1,7 @@
+# Default initial positions for arm_description's ros2_control fake system
+
+initial_positions:
+  Joint1: 0
+  Joint2: 0
+  Joint3: 0
+  Joint4: 0

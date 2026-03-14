@@ -1,0 +1,40 @@
+# 这是 MoveIt Servo 的配置文件
+# 针对 4 自由度机械臂做了专门的降维（漂移）处理
+moveit_servo:
+  move_group_name: "arm"
+  # 基础坐标系设置
+  planning_frame: base_link
+  ee_frame_name: tcp_link                 # ⚠️ 这是你之前加的虚拟末端连杆
+  robot_link_command_frame: base_link     # 速度指令参考的坐标系
+
+  # 规划组设置
+  joint_topic: /joint_states
+  status_topic: ~/status                  # 发布Servo状态的话题
+  command_in_type: "speed_units"          # 指令类型为速度
+  
+  # 核心：输出到控制器的设置 (发给 fake_controllers 或真实的硬件)
+  command_out_topic: /arm_controller/joint_trajectory
+  command_out_type: trajectory_msgs/JointTrajectory
+  publish_joint_positions: true
+  publish_joint_velocities: false
+  publish_joint_accelerations: false
+
+  # 周期与滤波
+  publish_period: 0.02                    # 50Hz 的下发频率
+  low_pass_filter_coeff: 2.0              # 低通滤波，让动作更平滑
+
+  # ⚠️⚠️ 4 自由度机械臂的灵魂设置 ⚠️⚠️
+  # 机械臂自由度不够，无法控制末端的 Roll(横滚) 和 Yaw(偏航)
+  # [0=X, 1=Y, 2=Z, 3=Roll, 4=Pitch, 5=Yaw]
+  drift_dimensions: [3, 5]                # 忽略 Roll 和 Yaw，防止求解器崩溃
+
+  # 碰撞检测 (刚开始测试时建议设为 false 防止由于碰撞模型没建好导致卡死)
+  check_collisions: false
+  collision_check_rate: 10.0
+  
+  # 容忍度与边界限制
+  joint_limit_margin: 0.1                 # 距离关节极限多远时开始减速
+  scale:
+    linear: 0.4                           # 线速度最大缩放
+    rotational: 0.4                       # 角速度最大缩放
+    joint: 0.4

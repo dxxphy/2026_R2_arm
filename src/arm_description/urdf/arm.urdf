@@ -1,0 +1,294 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="arm_description">
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="0.000195 0.001714 0.030359"
+        rpy="0 0 0" />
+      <mass
+        value="0.410" />
+      <inertia
+        ixx="2.97735E-04"
+        ixy="-1.818E-06"
+        ixz="5.16E-07"
+        iyy="2.75496E-04"
+        iyz="2.088E-06"
+        izz="4.87557E-04" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="Link1">
+    <inertial>
+      <origin
+        xyz="0 0 0.058915"
+        rpy="0 0 0" />
+      <mass
+        value="1.038" />
+      <inertia
+        ixx="0.004145801"
+        ixy="-0.000003289"
+        ixz="0"
+        iyy="0.001708552"
+        iyz="0"
+        izz="0.003632784" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="Joint1"
+    type="revolute">
+    <origin
+      xyz="0 0 0.0515"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="Link1" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-1.0472"
+      upper="1.0472"
+      effort="17"
+      velocity="60" />
+  </joint>
+  <link
+    name="Link2">
+    <inertial>
+      <origin
+        xyz="-0.222693 0.007440 0.040794"
+        rpy="0 0 0" />
+      <mass
+        value="0.777" />
+      <inertia
+        ixx="0.000847441"
+        ixy="0.000389654"
+        ixz="-0.000137687"
+        iyy="0.018600399"
+        iyz="0.000004605"
+        izz="0.018554793" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.647058823529412 0.619607843137255 0.588235294117647 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="Joint2"
+    type="revolute">
+    <origin
+      xyz="0 -0.0400000000000059 0.0680005427310614"
+      rpy="-1.5707963267949 0 0" />
+    <parent
+      link="Link1" />
+    <child
+      link="Link2" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="0.0"
+      upper="2.7925"
+      effort="17"
+      velocity="60" />
+  </joint>
+  <link
+    name="Link3">
+    <inertial>
+      <origin
+        xyz="0.254704 -0.055350 0.034688"
+        rpy="0 0 0" />
+      <mass
+        value="0.818" />
+      <inertia
+        ixx="0.000915854"
+        ixy="0.001997516"
+        ixz="0.000122464"
+        iyy="0.018507886"
+        iyz="-0.000010641"
+        izz="0.018825794" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/Link3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.898039215686275 0.917647058823529 0.929411764705882 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/Link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="Joint3"
+    type="revolute">
+    <origin
+      xyz="-0.439999950977787 0 0.0040000000000039"
+      rpy="0 0 0" />
+    <parent
+      link="Link2" />
+    <child
+      link="Link3" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="0.0"
+      upper="2.2689"
+      effort="17"
+      velocity="60" />
+  </joint>
+  <link
+    name="Link4">
+    <inertial>
+      <origin
+        xyz="0.039606 -0.012237 0.036785"
+        rpy="0 0 0" />
+      <mass
+        value="0.177" />
+      <inertia
+        ixx="0.000195840"
+        ixy="0.000022050"
+        ixz="-0.000001631"
+        iyy="0.000183046"
+        iyz="0.000000549"
+        izz="0.000289169" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/Link4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://arm_description/meshes/Link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="Joint4"
+    type="revolute">
+    <origin
+      xyz="0.455384452962548 -0.0650000000000032 -0.000999999999996608"
+      rpy="0 0 0" />
+    <parent
+      link="Link3" />
+    <child
+      link="Link4" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-0.6000"
+      upper="1.5000"
+      effort="7"
+      velocity="60" />
+  </joint>
+
+  <!-- ========================================================================= -->
+  <!-- 新增部分：添加虚拟末端执行器 (TCP) 连杆和固定关节 -->
+  <!-- ========================================================================= -->
+  <link name="tcp_link" />
+
+  <joint name="tcp_joint" type="fixed">
+    <!-- ⚠️注意：你需要根据 Link4 的实际物理尺寸修改这里的 xyz 值 -->
+    <!-- 如果 Link4 沿着 X 轴伸出 10 厘米，就填 xyz="0.1 0 0" -->
+    <origin xyz="0.12 0 0" rpy="0 0 0" />
+    <parent link="Link4" />
+    <child link="tcp_link" />
+  </joint>
+  <!-- ========================================================================= -->
+
+</robot>

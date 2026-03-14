@@ -1,0 +1,17 @@
+install/
+build/
+log/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+*.o
+*.so
+*.a
+.vscode/
+.idea/
+.project
+.cproject
+.settings/
+.cache/clangd/
