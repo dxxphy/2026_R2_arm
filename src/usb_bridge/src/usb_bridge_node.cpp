@@ -1,23 +1,16 @@
 #include "rclcpp/rclcpp.hpp"
 #include "std_msgs/msg/float64_multi_array.hpp"
+#include "sensor_msgs/msg/joint_state.hpp"
 
 #include "ares_protocol.hpp"
-#include "ares_usb_comm/helpers.hpp"
+#include "ares_usb_comm/helpers.hpp" 
 
 #include <array>
 #include <mutex>
 #include <vector>
 #include <chrono> 
 #include <thread> 
-
-// ----------------- 协议定义 (已修复大小端反转 Bug) -----------------
-// 注意：由于 ARES 协议传输时会发生 16 位 ID 的字节序反转
-// 下位机注册的是 0x0301，此处 PC 端必须反写为 0x0103 才能在底层对齐！
-static const uint16_t DATAID_SET_JOINT1_POS = 0x0103; // 对应下位机 0x0301
-static const uint16_t DATAID_SET_JOINT2_POS = 0x0203; // 对应下位机 0x0302
-static const uint16_t DATAID_SET_JOINT3_POS = 0x0303; // 对应下位机 0x0303 (回文数)
-static const uint16_t DATAID_SET_JOINT4_POS = 0x0403; // 对应下位机 0x0304
-// -------------------------------------------------------------------
+#include <iostream>
 
 namespace ares_usb_comm
 {
@@ -27,66 +20,89 @@ class UsbBridgeNode : public rclcpp::Node
 public:
     UsbBridgeNode() : Node("usb_bridge_node")
     {
-        RCLCPP_INFO(this->get_logger(), "UsbBridgeNode (Byte-swap Fixed) starting...");
+        RCLCPP_INFO(this->get_logger(), "UsbBridgeNode (Bi-directional Array Mode) starting...");
         
         joint_cmd_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>(
             "/joint_group_position_controller/commands", 10,
             std::bind(&UsbBridgeNode::joint_cmd_callback, this, std::placeholders::_1));
 
+        joint_state_pub_ = this->create_publisher<sensor_msgs::msg::JointState>(
+            "/joint_states", 10);
+
         if (!protocol_.connect()) {
             RCLCPP_ERROR(this->get_logger(), "Failed to connect USB device.");
         } else {
-            RCLCPP_INFO(this->get_logger(), "USB connected. Ready to send.");
+            RCLCPP_INFO(this->get_logger(), "USB connected. Ready to send and receive.");
+            protocol_.register_sync_callback(std::bind(&UsbBridgeNode::sync_callback, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
+            
+            read_timer_ = this->create_wall_timer(
+                std::chrono::milliseconds(20),
+                std::bind(&UsbBridgeNode::read_motor_states, this));
         }
     }
 
-    ~UsbBridgeNode() override
-    {
-        protocol_.disconnect();
-    }
+    ~UsbBridgeNode() override { protocol_.disconnect(); }
 
 private:
-    void pack_float(float value, uint8_t *dst)
-    {
-        const uint8_t *bytes = reinterpret_cast<const uint8_t *>(&value);
-        dst[0] = bytes[0]; dst[1] = bytes[1]; dst[2] = bytes[2]; dst[3] = bytes[3];
-    }
-
     void joint_cmd_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg)
     {
         if (msg->data.size() < 4) return;
+        std::array<float, 4> target_angles = {
+            static_cast<float>(msg->data[0]),
+            static_cast<float>(msg->data[1]),
+            static_cast<float>(msg->data[2]),
+            static_cast<float>(msg->data[3])
+        };
+        uint8_t payload[16];
+        pack_float_array_be<4>(target_angles, payload);
+        protocol_.send_sync(DATAID_MOTORCMD_ANGLE, payload, 16);
+    }
 
-        float j1 = static_cast<float>(msg->data[0]);
-        float j2 = static_cast<float>(msg->data[1]);
-        float j3 = static_cast<float>(msg->data[2]);
-        float j4 = static_cast<float>(msg->data[3]);
-        uint8_t payload[4];
+    void sync_callback(uint16_t data_id, const uint8_t* data, size_t len) {
+        if (data_id == DATAID_MOTORSTATE_ANGLE && len == 16) {
+            std::array<float, 4> received_angles;
+            unpack_float_array_be<4>(data, received_angles);
 
-        // 打印正在发送的数据，方便终端监控
-        RCLCPP_INFO(this->get_logger(), "Sending -> J1:%.2f J2:%.2f J3:%.2f J4:%.2f", j1, j2, j3, j4);
+            std::lock_guard<std::mutex> lock(data_mutex_);
+            real_j1_ = received_angles[0];
+            real_j2_ = received_angles[1];
+            real_j3_ = received_angles[2];
+            real_j4_ = received_angles[3];
+            data_received_ = true;
+        }
+    }
 
-        // 发送 J1，睡 5 毫秒缓解缓冲区压力
-        pack_float(j1, payload);
-        protocol_.send_sync(DATAID_SET_JOINT1_POS, payload, 4);
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    void read_motor_states()
+    {
+        float real_j1 = 0.0, real_j2 = 0.0, real_j3 = 0.0, real_j4 = 0.0;
+        
+        {
+            std::lock_guard<std::mutex> lock(data_mutex_);
+            // 🌟 核心修改：移除 if (data_received_) 判断
+            // 无论单片机发没发数据，我们都发布当前的缓存值 (初始为0.0)
+            real_j1 = real_j1_;
+            real_j2 = real_j2_;
+            real_j3 = real_j3_;
+            real_j4 = real_j4_;
+            data_received_ = false; 
+        }
 
-        // 发送 J2，睡 5 毫秒
-        pack_float(j2, payload);
-        protocol_.send_sync(DATAID_SET_JOINT2_POS, payload, 4);
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        auto msg = sensor_msgs::msg::JointState();
+        msg.header.stamp = this->get_clock()->now();
+        msg.name = {"Joint1", "Joint2", "Joint3", "Joint4"};
+        msg.position = {real_j1, real_j2, real_j3, real_j4};
 
-        // 发送 J3，睡 5 毫秒
-        pack_float(j3, payload);
-        protocol_.send_sync(DATAID_SET_JOINT3_POS, payload, 4);
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
-
-        // 发送 J4
-        pack_float(j4, payload);
-        protocol_.send_sync(DATAID_SET_JOINT4_POS, payload, 4);
+        joint_state_pub_->publish(msg);
     }
 
     ares::Protocol protocol_{};
     rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr joint_cmd_sub_;
+    rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
+    rclcpp::TimerBase::SharedPtr read_timer_;
+
+    std::mutex data_mutex_;
+    float real_j1_ = 0.0, real_j2_ = 0.0, real_j3_ = 0.0, real_j4_ = 0.0;
+    bool data_received_ = false;
 };
 
 } // namespace ares_usb_comm

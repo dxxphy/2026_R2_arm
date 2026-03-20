@@ -15,7 +15,7 @@ def load_yaml(package_name, file_path):
         return None
 
 def generate_launch_description():
-    # 1. 加载 MoveIt 配置 (⚠️把 'arm_moveit_config' 替换为你 Setup Assistant 生成的包名)
+    # 1. 加载 MoveIt 配置 
     moveit_config = MoveItConfigsBuilder("arm_moveit_config", package_name="arm_moveit_config").to_moveit_configs()
 
     # 2. 加载我们的 Servo 配置文件
