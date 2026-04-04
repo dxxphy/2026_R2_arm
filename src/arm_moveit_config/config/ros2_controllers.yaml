@@ -3,14 +3,20 @@ controller_manager:
   ros__parameters:
     update_rate: 100  # Hz
 
-    arm_controller:
+    # 1. 轨迹控制器 (用于 RViz 静态规划 Plan & Execute)
+    arm_trajectory_controller:
       type: joint_trajectory_controller/JointTrajectoryController
 
+    # 2. 🌟 核心新增：透传型位置控制器 (专门用于 MoveIt Servo 实时追踪)
+    joint_group_position_controller:
+      type: position_controllers/JointGroupPositionController
 
+    # 关节状态广播器
     joint_state_broadcaster:
       type: joint_state_broadcaster/JointStateBroadcaster
 
-arm_controller:
+# --- 轨迹控制器的参数 ---
+arm_trajectory_controller:
   ros__parameters:
     joints:
       - Joint1
@@ -22,3 +28,13 @@ arm_controller:
     state_interfaces:
       - position
       - velocity
+
+# --- 🌟 透传控制器的参数 ---
+joint_group_position_controller:
+  ros__parameters:
+    joints:
+      - Joint1
+      - Joint2
+      - Joint3
+      - Joint4
+    # 透传控制器极其轻量，只需定义 command 即可

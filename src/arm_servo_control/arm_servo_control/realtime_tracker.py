@@ -46,9 +46,9 @@ class ClosedLoopTracker(Node):
         self.timer = self.create_timer(0.02, self.control_loop) 
         
         # P控制器增益 (数值越大，追踪速度越快，但太大容易震荡)
-        self.Kp = 3.0 
+        self.Kp = 2.5 
         # 最大线速度限制 (防止误差过大时机械臂猛冲)
-        self.max_velocity = 0.8 
+        self.max_velocity = 0.5 
 
     def start_servo_callback(self, future):
         try:

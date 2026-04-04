@@ -33,7 +33,7 @@ moveit_servo:
   collision_check_rate: 10.0
   
   # 容忍度与边界限制
-  joint_limit_margin: 0.05                 # 距离关节极限多远时开始减速
+  joint_limit_margin: 0.01                # 距离关节极限多远时开始减速
   scale:
     linear: 0.5                           # 线速度最大缩放
     rotational: 0.5                       # 角速度最大缩放

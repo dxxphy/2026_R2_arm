@@ -22,6 +22,9 @@ public:
     {
         RCLCPP_INFO(this->get_logger(), "UsbBridgeNode (Bi-directional Array Mode) starting...");
         
+        // 声明一个参数用于动态调节滤波系数，默认值为 0.2
+        this->declare_parameter("filter_alpha", 0.2);
+
         joint_cmd_sub_ = this->create_subscription<std_msgs::msg::Float64MultiArray>(
             "/joint_group_position_controller/commands", 10,
             std::bind(&UsbBridgeNode::joint_cmd_callback, this, std::placeholders::_1));
@@ -47,13 +50,31 @@ private:
     void joint_cmd_callback(const std_msgs::msg::Float64MultiArray::SharedPtr msg)
     {
         if (msg->data.size() < 4) return;
-        std::array<float, 4> target_angles = {
-            static_cast<float>(msg->data[0]),
-            static_cast<float>(msg->data[1]),
-            static_cast<float>(msg->data[2]),
-            static_cast<float>(msg->data[3])
-        };
+
+        // 获取最新的滤波系数
+        float alpha = this->get_parameter("filter_alpha").as_double();
+
+        std::array<float, 4> target_angles;
+
+        for (int i = 0; i < 4; ++i) {
+            float raw_cmd = static_cast<float>(msg->data[i]);
+
+            if (!first_cmd_received_) {
+                // 🌟 初始化：第一次收到指令时，直接赋值
+                // 这样可以防止程序刚启动时，机械臂从当前位置猛烈归零
+                filtered_cmds_[i] = raw_cmd;
+            } else {
+                // 🌟 核心优化：一阶低通滤波 (Exponential Moving Average)
+                // 新目标 = (系数 * 原始新指令) + ((1 - 系数) * 上一次的平滑指令)
+                filtered_cmds_[i] = alpha * raw_cmd + (1.0f - alpha) * filtered_cmds_[i];
+            }
+            target_angles[i] = filtered_cmds_[i];
+        }
+        
+        first_cmd_received_ = true;
+
         uint8_t payload[16];
+        // 现在打包的是经过平滑处理的 target_angles
         pack_float_array_be<4>(target_angles, payload);
         protocol_.send_sync(DATAID_MOTORCMD_ANGLE, payload, 16);
     }
@@ -78,8 +99,6 @@ private:
         
         {
             std::lock_guard<std::mutex> lock(data_mutex_);
-            // 🌟 核心修改：移除 if (data_received_) 判断
-            // 无论单片机发没发数据，我们都发布当前的缓存值 (初始为0.0)
             real_j1 = real_j1_;
             real_j2 = real_j2_;
             real_j3 = real_j3_;
@@ -103,6 +122,10 @@ private:
     std::mutex data_mutex_;
     float real_j1_ = 0.0, real_j2_ = 0.0, real_j3_ = 0.0, real_j4_ = 0.0;
     bool data_received_ = false;
+
+    // --- 滤波器相关的状态变量 ---
+    std::array<float, 4> filtered_cmds_ = {0.0, 0.0, 0.0, 0.0};
+    bool first_cmd_received_ = false;
 };
 
 } // namespace ares_usb_comm
